@@ -1,15 +1,15 @@
 'use client';
 
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, Copy, RotateCcw, Send } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Copy, RotateCcw, Send } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Bauble, FINISHES } from '@/components/bauble';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Elf, Elves, Visitor } from '@/components/elf';
-import { elves, ending, helpers, intro, list, type Option, outcome, route, type StepId, visits } from '@/content';
-import { type Fit, GROUND, HAT_TOP, type Hung, type Point, Stage } from '@/lib/stage';
+import { elves, ending, helpers, intro, list, santa, type Option, outcome, route, type StepId, visits } from '@/content';
+import { type Fit, GROUND, TOP, type Hung, type Point, Stage } from '@/lib/stage';
 
 // Positions are in units of --u (see globals.css): x from the trunk, y down from the tip of the tree.
 type Choice = Hung & { option: number; answer: Option };
@@ -50,6 +50,8 @@ export default function Quest() {
   const [choices, setChoices] = useState<Choice[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
+  const [more, setMore] = useState(false);
+  const reading = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage>(null);
@@ -86,13 +88,18 @@ export default function Quest() {
       x = vw * 0.71;
       top = vh * 0.03;
       ground = vh * 0.91;
+      if (phase === 'done') {
+        // Leave room beside the card for the tree, then Santa and his helper
+        const scale = Math.min((ground - top) / ((GROUND - TOP) * u), (vw * 0.42) / (4 * u));
+        return (fitted.current = { x: vw * 0.485 + 1.95 * scale * u, ground, scale });
+      }
     } else if (phase === 'intro') {
       top = introText.current!.offsetTop + introText.current!.offsetHeight - 24;
     } else {
       top = 6;
       ground = planCard.current!.offsetTop - 14;
     }
-    const scale = Math.max(0.01, Math.min((ground - top) / ((GROUND - HAT_TOP) * u), (vw * (wide ? 0.54 : 0.96)) / (4 * u)));
+    const scale = Math.max(0.01, Math.min((ground - top) / ((GROUND - TOP) * u), (vw * (wide ? 0.54 : 0.96)) / (4 * u)));
     return (fitted.current = { x, ground, scale });
   }
 
@@ -144,6 +151,18 @@ export default function Quest() {
     latest.current(first.current);
     first.current = false;
   }, [phase, step]);
+
+  // Is there more of the plan to scroll to?
+  function checkMore() {
+    const el = reading.current;
+    if (el) setMore(el.scrollHeight - el.clientHeight - el.scrollTop > 6);
+  }
+  useEffect(() => {
+    if (phase !== 'done') return;
+    checkMore();
+    window.addEventListener('resize', checkMore);
+    return () => window.removeEventListener('resize', checkMore);
+  }, [phase]);
 
   function begin() {
     moved.current = true;
@@ -329,17 +348,19 @@ export default function Quest() {
         <section ref={planCard} className="plan">
           <Card className="ending relative gap-3 bg-card py-4 shadow-2xl roomy:gap-4 roomy:py-6">
             <img className="leaning" src="/art/elf-straight-figure.webp" alt={`${helpers.straight.name}, dressed as an elf, leaning on the card`} />
-            <CardHeader className="gap-0 px-5 roomy:px-10">
+            <CardHeader className="grid-cols-[1fr_auto] items-center gap-x-3 px-5 roomy:px-10">
               <CardTitle ref={heading} tabIndex={-1} className="font-normal outline-none">
                 <span className="block text-base leading-snug text-gold roomy:text-lg">{ending.found} </span>
                 <span className="mt-1 block font-display text-[clamp(1.9rem,min(9vw,5svh),2.6rem)] leading-[1.02] text-balance roomy:text-[3.4rem]">
                   {result.character.name}
                 </span>
               </CardTitle>
+              <img src="/art/santa.webp" alt={`${santa} as Santa, wearing the hat`} className="-my-1 w-22 roomy:w-32" />
             </CardHeader>
-            <CardContent tabIndex={0} role="group" aria-label={ending.found + ' ' + result.character.name} className="reading min-h-0 space-y-3 overflow-y-auto outline-none px-5 text-[0.95rem] leading-snug roomy:space-y-3 roomy:px-10 roomy:text-[1.08rem]">
+            <div className="relative flex min-h-0 flex-col">
+            <CardContent ref={reading} data-more={more} onScroll={checkMore} tabIndex={0} role="group" aria-label={ending.found + ' ' + result.character.name} className="reading min-h-0 space-y-3 overflow-y-auto outline-none px-5 text-[0.95rem] leading-snug roomy:space-y-3 roomy:px-10 roomy:text-base">
               <p className="text-pretty">
-                {result.character.reading} <span className="text-muted-foreground">{result.stars}</span>
+                {result.character.reading}
               </p>
               <dl className="space-y-1.5 roomy:space-y-2">
                 {result.plan.map((p) => (
@@ -348,12 +369,24 @@ export default function Quest() {
                     <div className="min-w-0 leading-tight">
                       <dt className="sr-only">{p.label}</dt>
                       <dd className="font-medium text-pretty">{p.short ?? p.value}</dd>
+                      <dd className="mt-0.5 text-[0.92em] leading-snug text-pretty text-muted-foreground">{p.quip}</dd>
                     </div>
                   </div>
                 ))}
               </dl>
               <p className="text-pretty text-gold">{ending.wish}</p>
             </CardContent>
+            {more && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="absolute bottom-0 left-1/2 h-8 -translate-x-1/2 rounded-full border text-sm shadow-lg"
+                onClick={() => reading.current?.scrollBy({ top: reading.current.clientHeight, behavior: 'smooth' })}
+              >
+                {ending.more} <ChevronDown />
+              </Button>
+            )}
+            </div>
             <CardFooter className="flex-wrap gap-x-1 gap-y-1 px-5 roomy:px-10">
               <Button asChild className="h-11 w-full roomy:h-13 roomy:text-lg roomy:mb-2">
                 <a href={`https://wa.me/?text=${encodeURIComponent(result.message)}`} target="_blank" rel="noreferrer">

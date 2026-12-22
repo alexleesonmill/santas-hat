@@ -17,14 +17,14 @@ export function Elf({ who, className }: { who: Helper; className?: string }) {
 export function Elves({ className }: { className?: string }) {
   return (
     <span className={cn('flex shrink-0', className)}>
-      <Elf who="curly" className="w-[53%] shrink-0 -rotate-6" />
-      <Elf who="straight" className="-ml-[6%] w-[53%] shrink-0 rotate-6" />
+      <Elf who="straight" className="w-[53%] shrink-0 -rotate-6" />
+      <Elf who="curly" className="-ml-[6%] w-[53%] shrink-0 rotate-6" />
     </span>
   );
 }
 
 /** A helper popping up from the bottom of the screen. Decorative, so hidden from screen readers. */
-export function Visitor({ who, side }: { who: Helper; side: 'left' | 'right' }) {
+export function Visitor({ who, side }: { who: Helper | 'santa'; side: 'left' | 'right' }) {
   return (
     <div className="visitor" data-who={who} data-side={side} aria-hidden="true">
       <img src={`/art/elf-${who}-figure.webp`} alt="" draggable={false} />

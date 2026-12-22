@@ -103,7 +103,8 @@
 /* The tree always keeps a good share of the screen; a long reading scrolls inside the card */
 .ending { max-height: calc(100dvh - 1.5rem); }
 @media (max-width: 899px) and (orientation: portrait) { .ending { max-height: 66dvh; } }
-.reading { mask-image: linear-gradient(#000 calc(100% - 14px), transparent); padding-bottom: 14px; }
+.reading { padding-bottom: 4px; }
+.reading[data-more="true"] { mask-image: linear-gradient(#000 calc(100% - 14px), transparent); padding-bottom: 14px; }
 
 /* The helpers, conferring */
 .question { --elf: clamp(124px, min(39vw, 25svh), 250px); }
@@ -116,6 +117,7 @@
 .visitor { position: absolute; bottom: 0; height: var(--peek, 0px); overflow: clip; overflow-clip-margin: 0px; pointer-events: none; }
 .visitor img { height: calc(var(--peek, 0px) * 1.55); max-width: none; animation: pop-up 0.75s 0.85s cubic-bezier(0.25, 1.35, 0.45, 1) both; }
 .visitor[data-who='curly'] img { height: calc(var(--peek, 0px) * 2.6); }
+.visitor[data-who='santa'] img { height: calc(var(--peek, 0px) * 2.7); }
 .visitor[data-side='left'] { left: clamp(0.5rem, 4vw, 5rem); }
 .visitor[data-side='right'] { right: clamp(0.5rem, 4vw, 5rem); }
 .visitor[data-side='right'] img { animation-delay: 1.05s; }

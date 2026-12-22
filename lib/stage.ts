@@ -21,7 +21,7 @@ type Shot = {
 };
 
 export const GROUND = 5.3;
-export const HAT_TOP = -0.6;
+export const TOP = -0.22;
 const POPPED = 0.4; // size of a chosen bauble on the finished tree, in world units
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -69,7 +69,7 @@ export class Stage {
 
   static preload() {
     return Promise.all(
-      ['tree', 'tree-soft', 'lit', 'soho', 'hat', 'elf-curly-figure', 'elf-straight-figure'].map((n) => image(art(n)).decode().catch(() => undefined)),
+      ['tree', 'tree-soft', 'lit', 'soho', 'hat', 'elf-santa-figure', 'elf-curly-figure', 'elf-straight-figure'].map((n) => image(art(n)).decode().catch(() => undefined)),
     );
   }
 
@@ -199,9 +199,11 @@ export class Stage {
       if (alpha > 0) this.bauble(b, b.size + (POPPED - b.size) * pop, alpha);
     });
     if (phase === 'done') {
-      this.hat(since - 2850);
-      this.bystander(since - 3900);
+      this.star(since - 1900);
+      this.bystander(since - 3700);
     }
+    // Santa waits by the tree from the start, bare-headed until the end
+    if (close < 1) this.santa(phase === 'done' ? since - 2500 : -1);
   }
 
   /** Only the part of the picture that is on screen is drawn, which keeps close-ups cheap. */
@@ -295,23 +297,16 @@ export class Stage {
     if (loaded(glyph)) ctx.drawImage(glyph, c.x - g / 2, c.y + s * 0.055 - g / 2, g, g);
   }
 
-  /** A helper pops up out of the snow beside the finished tree. */
-  private bystander(t: number) {
-    const img = image(art('elf-curly-figure'));
-    if (t < 0 || !loaded(img)) return;
-    const { ctx, cam } = this;
-    const h = Math.max(2.3 * cam.a, Math.min(this.h * 0.17, 135));
+  /** Someone standing in the snow beside the tree. `k` is 0 when hidden below the snow, 1 when up. */
+  private standing(name: string, h: number, x: number, k: number) {
+    const img = image(art(name));
+    if (!loaded(img)) return 0;
+    const { ctx } = this;
     const w = (h * img.naturalWidth) / img.naturalHeight;
-    const foot = this.toScreen({ x: 0, y: GROUND + 0.12 });
-    // Away from the card: right of the tree when the card is beside it, left when the card is below
-    const gap = 1.72 * cam.a + w * 0.5;
-    const x = foot.x > this.w * 0.6 ? Math.min(foot.x + gap, this.w - w * 0.6) : Math.max(foot.x - gap, w * 0.6);
-    const k = clamp(t / 650) - 1;
-    const up = 1 + 2.4 * k ** 3 + 1.4 * k ** 2; // rises a touch too far, then settles
-
+    const y = this.toScreen({ x: 0, y: GROUND + 0.12 }).y;
     const patch = (dy: number, rx: number, ry: number, rgb: string, alpha: number) => {
       ctx.save();
-      ctx.translate(x, foot.y + dy);
+      ctx.translate(x, y + dy);
       ctx.scale(rx, ry);
       const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
       g.addColorStop(0, `rgba(${rgb},${alpha})`);
@@ -321,43 +316,91 @@ export class Stage {
       ctx.fillRect(-1, -1, 2, 2);
       ctx.restore();
     };
-    ctx.globalAlpha = clamp(t / 200);
-    patch(-h * 0.02, w * 0.85, h * 0.06, '8,18,30', 0.55);
+    ctx.globalAlpha = clamp(k * 2);
+    patch(-h * 0.02, w * 0.85, h * 0.05, '8,18,30', 0.55);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x - w, 0, w * 2, foot.y);
+    ctx.rect(x - w, y - h * 2, w * 2, h * 2);
     ctx.clip();
     ctx.globalAlpha = 1;
-    ctx.drawImage(img, x - w / 2, foot.y - h * up, w, h);
+    ctx.drawImage(img, x - w / 2, y - h * k, w, h);
     ctx.restore();
-    ctx.globalAlpha = clamp(t / 200);
-    patch(h * 0.005, w * 0.62, h * 0.035, '186,184,198', 1); // snow over her shoes
+    ctx.globalAlpha = clamp(k * 2);
+    patch(h * 0.005, w * 0.62, h * 0.03, '186,184,198', 1); // snow over the shoes
+    ctx.globalAlpha = 1;
+    return y - h * k;
   }
 
-  private hat(t: number) {
-    const img = image(art('hat'));
-    if (t < 0 || !loaded(img)) return;
-    const { ctx, cam } = this;
-    // Fall, small bounce, settle
-    let up = 0;
-    let turn = 0;
-    if (t < 620) {
-      const k = 1 - (t / 620) ** 2;
-      up = 2.6 * k;
-      turn = -0.5 * k;
-    } else if (t < 1000) {
-      const k = Math.sin(((t - 620) / 380) * Math.PI);
-      up = 0.1 * k;
-      turn = 0.07 * k;
-    }
-    const c = this.toScreen({ x: 0, y: 0.1 - up });
-    const w = 0.86 * cam.a;
-    const h = (w * img.naturalHeight) / img.naturalWidth;
+  /** Beside the card the group stands right of the tree; above the card, left of it. */
+  private spot(outward: number) {
+    const { w } = this;
+    const { fit } = this.shot!;
+    const x = this.toScreen({ x: 0, y: 0 }).x;
+    return fit.x > w * 0.6 ? { x: x + outward, right: true } : { x: x - outward, right: false };
+  }
+
+  private santaHeight() {
+    return Math.max(2.75 * this.cam.a, Math.min(this.h * 0.19, 160));
+  }
+
+  private santa(t: number) {
+    const h = this.santaHeight();
+    const a = this.cam.a;
+    const { x } = this.spot(1.62 * a + h * 0.17);
+    const hop = t > 480 && t < 900 ? Math.sin(((t - 480) / 420) * Math.PI) * 0.035 : 0;
+    const top = this.standing('elf-santa-figure', h, x, 1 + hop);
+    const hat = image(art('hat'));
+    if (t < 0 || !top || !loaded(hat)) return;
+    // The hat drops out of the sky and lands on his head
+    const k = t < 520 ? 1 - (t / 520) ** 2 : 0;
+    const w = 0.197 * h;
+    const { ctx } = this;
     ctx.save();
-    ctx.globalAlpha = 1;
+    ctx.translate(x - 0.0235 * h, top + 0.0457 * h - k * (top + h * 0.3));
+    ctx.rotate(-0.061 - k * 0.9);
+    ctx.drawImage(hat, -w * (278 / 560), -w * (412 / 560), w, (w * 480) / 560);
+    ctx.restore();
+  }
+
+  /** The other helper pops up out of the snow next to him. */
+  private bystander(t: number) {
+    if (t < 0) return;
+    const k = clamp(t / 650) - 1;
+    const h = this.santaHeight() * 0.86;
+    const { x, right } = this.spot(1.62 * this.cam.a + this.santaHeight() * 0.17 + h * 0.3);
+    const edge = h * 0.17;
+    this.standing('elf-curly-figure', h, right ? Math.min(x, this.w - edge) : Math.max(x, edge), 1 + 2.4 * k ** 3 + 1.4 * k ** 2);
+  }
+
+  private star(t: number) {
+    if (t < 0) return;
+    const { ctx, cam } = this;
+    const c = this.toScreen({ x: 0, y: -0.02 });
+    const r = 0.17 * cam.a * (1 + 0.25 * Math.sin(clamp(t / 500) * Math.PI));
+    ctx.save();
     ctx.translate(c.x, c.y);
-    ctx.rotate(turn);
-    ctx.drawImage(img, -w / 2, -h * 0.84, w, h);
+    ctx.globalAlpha = clamp(t / 250);
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 3.6);
+    glow.addColorStop(0, 'rgba(255,205,110,0.75)');
+    glow.addColorStop(1, 'rgba(255,180,80,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(-r * 4, -r * 4, r * 8, r * 8);
+    for (let i = 0; i < 10; i++) {
+      // Ten facets, light and dark by turns, so it reads as folded metal
+      const tip = i % 2 === 0;
+      const p = (n: number) => {
+        const angle = (n * Math.PI) / 5 - Math.PI / 2;
+        const d = n % 2 === 0 ? r : r * 0.44;
+        return [Math.cos(angle) * d, Math.sin(angle) * d] as const;
+      };
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(...p(i));
+      ctx.lineTo(...p(i + 1));
+      ctx.closePath();
+      ctx.fillStyle = tip ? '#ffe9ae' : '#e0a33a';
+      ctx.fill();
+    }
     ctx.restore();
   }
 }
