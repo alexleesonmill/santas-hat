@@ -106,10 +106,25 @@
 .reading { mask-image: linear-gradient(#000 calc(100% - 14px), transparent); padding-bottom: 14px; }
 
 /* The helpers, conferring */
-.question { --elf: clamp(96px, min(27vw, 17svh), 170px); }
-.elf { width: var(--elf); transform-origin: 50% 90%; filter: drop-shadow(0 12px 14px rgb(0 10 10 / 0.5)); }
-.elf-left { animation: confer 2.6s ease-in-out infinite; --lean: 9deg; }
-.elf-right { animation: confer 2.6s -1.3s ease-in-out infinite; --lean: -9deg; }
+.question { --elf: clamp(124px, min(39vw, 25svh), 250px); }
+.elf { filter: drop-shadow(0 8px 10px rgb(0 10 10 / 0.45)); }
+:is(.elf-left, .elf-right) { width: var(--elf); transform-origin: 50% 0; animation: confer 2.6s ease-in-out infinite; }
+:is(.elf-left, .elf-right) figcaption { font-size: 1.05rem; font-weight: 500; line-height: 1.2; color: var(--gold); }
+.elf-left { --lean: 7deg; }
+.elf-right { --lean: -7deg; animation-delay: -1.3s; }
+/* Popping up from the bottom edge. --peek is how much room there is (see shoot() in quest.tsx) */
+.visitor { position: absolute; bottom: 0; height: var(--peek, 0px); overflow: clip; overflow-clip-margin: 0px; pointer-events: none; }
+.visitor img { height: calc(var(--peek, 0px) * 1.55); max-width: none; animation: pop-up 0.75s 0.85s cubic-bezier(0.25, 1.35, 0.45, 1) both; }
+.visitor[data-who='curly'] img { height: calc(var(--peek, 0px) * 2.6); }
+.visitor[data-side='left'] { left: clamp(0.5rem, 4vw, 5rem); }
+.visitor[data-side='right'] { right: clamp(0.5rem, 4vw, 5rem); }
+.visitor[data-side='right'] img { animation-delay: 1.05s; }
+.visitors[data-leaving='true'] .visitor { translate: 0 100%; transition: translate 0.4s ease-in; }
+
+/* On the ending she leans on the top edge of the card */
+.ending { --lean: clamp(118px, 19svh, 200px); }
+.leaning { position: absolute; z-index: -1; right: 1.1rem; bottom: calc(100% - 5px); height: var(--lean); max-width: none; animation: pop-up 0.8s 3.6s cubic-bezier(0.25, 1.35, 0.45, 1) both; }
+@media (max-height: 480px) { .leaning { display: none; } }
 
 /* ---------- Text either side of the quest ---------- */
 .intro { position: absolute; top: clamp(1.4rem, 6svh, 4rem); left: 0; right: 0; padding: 0 1.4rem; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity 0.5s, translate 0.9s; }
@@ -117,8 +132,9 @@
 .plan { position: absolute; bottom: 0; left: 0; right: 0; padding: 0 0.75rem max(0.75rem, env(safe-area-inset-bottom)); animation: arrive 0.9s 1.7s var(--glide) both; }
 @media (min-width: 900px), (min-width: 600px) and (orientation: landscape) {
   .intro { top: 0; bottom: 34svh; right: 47%; padding: 0 0 0 6vw; justify-content: center; align-items: flex-start; text-align: left; font-size: 1.3rem; }
-  .plan { inset: 0 auto 0 4.5vw; width: min(43vw, 35rem); padding: 0; display: grid; align-items: center; }
+  .plan { inset: 0 auto 0 4.5vw; width: min(43vw, 35rem); padding: 0 0 max(1rem, 3svh); display: grid; align-items: end; }
 }
+@media (min-width: 900px) and (min-height: 481px) { .ending { max-height: calc(100dvh - var(--lean) - 3svh - 1.2rem); } }
 @media (max-height: 640px) { .intro { font-size: 0.95rem; top: 0.9rem; } }
 @media (min-width: 600px) and (max-width: 1199px) and (orientation: landscape) { .intro { right: 50%; padding-left: 4.5vw; font-size: 1rem; } }
 @media (max-height: 480px) and (orientation: landscape) {
@@ -138,6 +154,7 @@
 .scene:not([data-ready='true']) * { transition: none !important; }
 
 @keyframes fall { to { transform: translate(var(--drift), 108dvh); } }
+@keyframes pop-up { from { transform: translateY(105%); } }
 @keyframes confer { 0%, 45%, 100% { transform: none; } 15%, 30% { transform: rotate(var(--lean)); } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(28px); } }

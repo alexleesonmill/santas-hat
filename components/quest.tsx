@@ -7,8 +7,8 @@ import { toast } from 'sonner';
 import { Bauble, FINISHES } from '@/components/bauble';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Elf } from '@/components/elf';
-import { elves, ending, intro, list, type Option, outcome, route, type StepId } from '@/content';
+import { Elf, Elves, Visitor } from '@/components/elf';
+import { elves, ending, helpers, intro, list, type Option, outcome, route, type StepId, visits } from '@/content';
 import { type Fit, GROUND, HAT_TOP, type Hung, type Point, Stage } from '@/lib/stage';
 
 // Positions are in units of --u (see globals.css): x from the trunk, y down from the tip of the tree.
@@ -99,6 +99,16 @@ export default function Quest() {
   function shoot(cut = false) {
     const { clientWidth, clientHeight } = scene.current!;
     stage.current!.resize(clientWidth, clientHeight, unit.current!.offsetWidth);
+    // Room under (or beside) the question for a helper to pop up without covering an answer
+    const section = sections.current[step];
+    if (section && phase === 'quest') {
+      const under = (clientHeight - section.offsetHeight) / 2 - 8;
+      const answers = section.querySelector<HTMLElement>('.options');
+      const used = answers ? Math.min(answers.childElementCount, 4) * (answers.firstElementChild as HTMLElement).offsetWidth : 0;
+      const beside = (clientWidth - used * 1.15) / 2 > 250;
+      const room = Math.min(beside ? clientHeight : under, clientHeight * 0.36, 340);
+      scene.current!.style.setProperty('--peek', `${room < 70 ? 0 : room}px`);
+    }
     const clear = (sections.current[step]?.offsetHeight ?? 0) / 2 + 18;
     stage.current!.go({ phase, clear, focus: node(Math.min(step, steps.length - 1)), fit: fit(), hung: choices }, cut);
   }
@@ -226,13 +236,19 @@ export default function Quest() {
                 {q.question}
               </h2>
               {q.shortlist ? (
-                <div className="mt-[clamp(3.5rem,13svh,7rem)]">
-                  <div className="flex items-center justify-center gap-[calc(var(--ball)*0.16)]">
-                    <Elf initial="V" className="elf-left" />
-                    <span data-ball className="ball self-end" style={{ '--ball': 'calc(var(--elf) * 0.62)' } as CSSProperties}>
+                <div className="mt-[clamp(1rem,4svh,2.5rem)]">
+                  <div className="flex items-center justify-center gap-[calc(var(--elf)*0.03)]">
+                    <figure className="elf-left">
+                      <Elf who="curly" className="w-full" />
+                      <figcaption aria-hidden="true">{helpers.curly.name}</figcaption>
+                    </figure>
+                    <span data-ball className="ball" style={{ '--ball': 'calc(var(--elf) * 0.42)' } as CSSProperties}>
                       <Bauble icon="soho" finish={i * 3} />
                     </span>
-                    <Elf initial="A" className="elf-right" />
+                    <figure className="elf-right">
+                      <Elf who="straight" className="w-full" />
+                      <figcaption aria-hidden="true">{helpers.straight.name}</figcaption>
+                    </figure>
                   </div>
                   <p className="mx-auto mt-6 max-w-[26em] px-4 text-pretty text-foreground/90">
                     {elves.before} {list(q.shortlist, 'and')}. {elves.after}
@@ -243,7 +259,7 @@ export default function Quest() {
                 </div>
               ) : (
               <div
-                className="mt-[clamp(1.5rem,7svh,4.5rem)] grid grid-cols-2 justify-center gap-y-[clamp(1.2rem,4svh,2.5rem)] wide:grid-cols-[repeat(var(--cols),min(13.5rem,23vw))]"
+                className="options mt-[clamp(1.5rem,7svh,4.5rem)] grid grid-cols-2 justify-center gap-y-[clamp(1.2rem,4svh,2.5rem)] wide:grid-cols-[repeat(var(--cols),min(13.5rem,23vw))]"
                 style={{ '--cols': q.options.length > 4 ? 3 : q.options.length } as CSSProperties}
               >
                 {q.options.map((o, j) => (
@@ -279,6 +295,12 @@ export default function Quest() {
         ))}
       </div>
 
+      {phase === 'quest' && steps[step] && (
+        <div key={`${step}-${steps[step].id}`} className="visitors" data-leaving={picked !== null}>
+          {visits[steps[step].id]?.map((v) => <Visitor key={v.who} {...v} />)}
+        </div>
+      )}
+
       <section ref={introText} className="intro" inert={phase !== 'intro'}>
         <h1
           ref={phase === 'intro' ? heading : undefined}
@@ -288,7 +310,10 @@ export default function Quest() {
           {intro.title}
         </h1>
         <p className="mt-[0.9em] max-w-[34em] text-pretty text-foreground/85">{intro.blurb}</p>
-        <p className="mt-[0.7em] max-w-[34em] text-pretty text-gold">{intro.helpers}</p>
+        <div className="mt-[0.7em] flex max-w-[34em] items-center gap-3 text-left text-gold wide:gap-4">
+          <Elves className="w-[8.5rem] wide:w-[10rem] [@media(max-height:640px)]:w-[6.5rem]" />
+          <p className="text-pretty">{intro.helpers}</p>
+        </div>
         <Button size="lg" className="mt-5 wide:mt-8" onClick={begin}>
           {intro.button}
         </Button>
@@ -302,7 +327,8 @@ export default function Quest() {
 
       {result && (
         <section ref={planCard} className="plan">
-          <Card className="ending gap-3 bg-card/95 py-4 shadow-2xl roomy:gap-7 roomy:py-9">
+          <Card className="ending relative gap-3 bg-card py-4 shadow-2xl roomy:gap-4 roomy:py-6">
+            <img className="leaning" src="/art/elf-straight-figure.webp" alt={`${helpers.straight.name}, dressed as an elf, leaning on the card`} />
             <CardHeader className="gap-0 px-5 roomy:px-10">
               <CardTitle ref={heading} tabIndex={-1} className="font-normal outline-none">
                 <span className="block text-base leading-snug text-gold roomy:text-lg">{ending.found} </span>
@@ -311,14 +337,14 @@ export default function Quest() {
                 </span>
               </CardTitle>
             </CardHeader>
-            <CardContent tabIndex={0} role="group" aria-label={ending.found + ' ' + result.character.name} className="reading min-h-0 space-y-3 overflow-y-auto outline-none px-5 text-[0.95rem] leading-snug roomy:space-y-6 roomy:px-10 roomy:text-lg">
+            <CardContent tabIndex={0} role="group" aria-label={ending.found + ' ' + result.character.name} className="reading min-h-0 space-y-3 overflow-y-auto outline-none px-5 text-[0.95rem] leading-snug roomy:space-y-3 roomy:px-10 roomy:text-[1.08rem]">
               <p className="text-pretty">
                 {result.character.reading} <span className="text-muted-foreground">{result.stars}</span>
               </p>
-              <dl className="space-y-1.5 roomy:space-y-3">
+              <dl className="space-y-1.5 roomy:space-y-2">
                 {result.plan.map((p) => (
                   <div key={p.label} className="flex items-center gap-3 roomy:gap-4">
-                    <Bauble icon={answers[p.step].icon} finish={choices[p.step].option + p.step * 3} className="w-9 shrink-0 roomy:w-14" />
+                    <Bauble icon={answers[p.step].icon} finish={choices[p.step].option + p.step * 3} className="w-9 shrink-0 roomy:w-11" />
                     <div className="min-w-0 leading-tight">
                       <dt className="sr-only">{p.label}</dt>
                       <dd className="font-medium text-pretty">{p.short ?? p.value}</dd>

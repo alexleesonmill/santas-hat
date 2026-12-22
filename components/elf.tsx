@@ -1,21 +1,33 @@
+import { type Helper, helpers } from '@/content';
 import { cn } from '@/lib/utils';
 
-/** One of the two helpers: a pearl bauble with ears, an initial and a very good hat. */
-export function Elf({ initial, className }: { initial: string; className?: string }) {
+/** One of the two helpers, framed as a bauble. Same proportions as the other baubles. */
+export function Elf({ who, className }: { who: Helper; className?: string }) {
   return (
-    <span className={cn('elf relative block aspect-square', className)} aria-hidden="true">
-      <svg viewBox="0 0 100 100" className="absolute inset-0 size-full overflow-visible">
-        <defs>
-          <linearGradient id={`ear-${initial}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fbeee2" />
-            <stop offset="1" stopColor="#c9a49b" />
-          </linearGradient>
-        </defs>
-        <path d="M17 48C8 46-3 38-9 28c0 17 9 33 27 36zM83 48c9-2 20-10 26-20 0 17-9 33-27 36z" fill={`url(#ear-${initial})`} />
-      </svg>
-      <img src="/art/pearl.webp" alt="" className="absolute inset-0 size-full" draggable={false} />
-      <span className="absolute inset-x-0 top-[41%] text-center font-display text-[length:calc(var(--elf)*0.34)] leading-none text-[#8c1526]">{initial}</span>
-      <img src="/art/elf-hat.webp" alt="" className="absolute top-[-37%] left-[9%] w-[84%] max-w-none" draggable={false} />
+    <img
+      src={`/art/elf-${who}.webp`}
+      alt={`${helpers[who].name}, dressed as an elf`}
+      className={cn('elf max-w-none', className)}
+      draggable={false}
+    />
+  );
+}
+
+/** Both of them, side by side. */
+export function Elves({ className }: { className?: string }) {
+  return (
+    <span className={cn('flex shrink-0', className)}>
+      <Elf who="curly" className="w-[53%] shrink-0 -rotate-6" />
+      <Elf who="straight" className="-ml-[6%] w-[53%] shrink-0 rotate-6" />
     </span>
+  );
+}
+
+/** A helper popping up from the bottom of the screen. Decorative, so hidden from screen readers. */
+export function Visitor({ who, side }: { who: Helper; side: 'left' | 'right' }) {
+  return (
+    <div className="visitor" data-who={who} data-side={side} aria-hidden="true">
+      <img src={`/art/elf-${who}-figure.webp`} alt="" draggable={false} />
+    </div>
   );
 }

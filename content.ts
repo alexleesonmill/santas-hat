@@ -16,6 +16,26 @@ export type Option = {
 export type StepId = 'meal' | 'where' | 'dish' | 'elves' | 'quest' | 'film' | 'drink' | 'bar';
 export type Step = { id: StepId; question: string; options: Option[]; shortlist?: string[] };
 
+/** The helpers, by hair, so the names can't get lost. To swap who is who, swap the two names. */
+export const helpers = {
+  curly: { name: 'Verity' },
+  straight: { name: 'Amelia' },
+};
+export type Helper = keyof typeof helpers;
+
+/** Who pops up from the bottom of the screen on each question, and from which side. */
+export const visits: Partial<Record<StepId, { who: Helper; side: 'left' | 'right' }[]>> = {
+  where: [{ who: 'straight', side: 'right' }],
+  dish: [
+    { who: 'curly', side: 'left' },
+    { who: 'straight', side: 'right' },
+  ],
+  quest: [{ who: 'curly', side: 'left' }],
+  film: [{ who: 'straight', side: 'left' }],
+  drink: [{ who: 'curly', side: 'right' }],
+  bar: [{ who: 'straight', side: 'right' }],
+};
+
 export const intro = {
   title: 'Santa’s lost his hat',
   blurb:

@@ -69,7 +69,7 @@ export class Stage {
 
   static preload() {
     return Promise.all(
-      ['tree', 'tree-soft', 'lit', 'soho', 'hat'].map((n) => image(art(n)).decode().catch(() => undefined)),
+      ['tree', 'tree-soft', 'lit', 'soho', 'hat', 'elf-curly-figure', 'elf-straight-figure'].map((n) => image(art(n)).decode().catch(() => undefined)),
     );
   }
 
@@ -198,7 +198,10 @@ export class Stage {
       const alpha = phase === 'done' ? (newest ? 1 : smooth(span(1 - near, 0.05, 0.3))) : newest ? 1 - ease(t) : 0;
       if (alpha > 0) this.bauble(b, b.size + (POPPED - b.size) * pop, alpha);
     });
-    if (phase === 'done') this.hat(since - 2850);
+    if (phase === 'done') {
+      this.hat(since - 2850);
+      this.bystander(since - 3900);
+    }
   }
 
   /** Only the part of the picture that is on screen is drawn, which keeps close-ups cheap. */
@@ -290,6 +293,45 @@ export class Stage {
     ctx.drawImage(glass, c.x - s / 2, c.y - s / 2, s, s);
     const g = s * 0.37;
     if (loaded(glyph)) ctx.drawImage(glyph, c.x - g / 2, c.y + s * 0.055 - g / 2, g, g);
+  }
+
+  /** A helper pops up out of the snow beside the finished tree. */
+  private bystander(t: number) {
+    const img = image(art('elf-curly-figure'));
+    if (t < 0 || !loaded(img)) return;
+    const { ctx, cam } = this;
+    const h = Math.max(2.3 * cam.a, Math.min(this.h * 0.17, 135));
+    const w = (h * img.naturalWidth) / img.naturalHeight;
+    const foot = this.toScreen({ x: 0, y: GROUND + 0.12 });
+    // Away from the card: right of the tree when the card is beside it, left when the card is below
+    const gap = 1.72 * cam.a + w * 0.5;
+    const x = foot.x > this.w * 0.6 ? Math.min(foot.x + gap, this.w - w * 0.6) : Math.max(foot.x - gap, w * 0.6);
+    const k = clamp(t / 650) - 1;
+    const up = 1 + 2.4 * k ** 3 + 1.4 * k ** 2; // rises a touch too far, then settles
+
+    const patch = (dy: number, rx: number, ry: number, rgb: string, alpha: number) => {
+      ctx.save();
+      ctx.translate(x, foot.y + dy);
+      ctx.scale(rx, ry);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(${rgb},${alpha})`);
+      g.addColorStop(0.55, `rgba(${rgb},${alpha * 0.85})`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    };
+    ctx.globalAlpha = clamp(t / 200);
+    patch(-h * 0.02, w * 0.85, h * 0.06, '8,18,30', 0.55);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - w, 0, w * 2, foot.y);
+    ctx.clip();
+    ctx.globalAlpha = 1;
+    ctx.drawImage(img, x - w / 2, foot.y - h * up, w, h);
+    ctx.restore();
+    ctx.globalAlpha = clamp(t / 200);
+    patch(h * 0.005, w * 0.62, h * 0.035, '186,184,198', 1); // snow over her shoes
   }
 
   private hat(t: number) {
