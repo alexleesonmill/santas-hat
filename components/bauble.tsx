@@ -1,7 +1,7 @@
 import { icons, type IconName } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
-const FINISHES = [
+export const FINISHES = [
   { src: '/art/ruby.webp', foil: '#ffe2a8' },
   { src: '/art/gold.webp', foil: '#4a2205' },
   { src: '/art/pearl.webp', foil: '#8c1526' },

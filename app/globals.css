@@ -23,7 +23,7 @@
   --ring: #f3c877;
   --gold: #f3c877;
 
-  /* One step down the tree. Everything in .world is placed in multiples of this. */
+  /* One step down the tree. The canvas and questions are placed in multiples of this. */
   --u: max(100svh, 80vw);
   --ball: clamp(76px, min(30vw, 18.5svh), 184px);
   --glide: cubic-bezier(0.65, 0, 0.15, 1);
@@ -73,7 +73,6 @@
   position: fixed; inset: 0; height: 100dvh; overflow: clip;
   background: linear-gradient(#081421 0%, #10253a 38%, #2d3f55 62%, #7d5d61 82%, #d08f6c 100%);
 }
-.scene > *, .tree, .hat { transition-timing-function: var(--glide); }
 .stars {
   position: absolute; inset: 0 0 45%; opacity: 0.8;
   background:
@@ -83,55 +82,15 @@
     radial-gradient(1.4px 1.4px at 94% 12%, #fff, transparent);
   background-size: 420px 260px;
 }
-.soho {
-  position: absolute; left: -5%; width: 110%; top: 0; height: clamp(190px, 33dvh, 400px); translate: 0 calc(var(--ground) - 100%);
-  background: url(/art/soho.webp) 50% 100% / auto 100% repeat-x; transform-origin: 70% 100%;
-  transition: opacity 0.9s, scale 1.7s, translate 2.2s;
-}
-.pavement {
-  position: absolute; inset: 0; translate: 0 calc(var(--ground) - 1px); transition: opacity 0.9s, translate 2.2s;
-  background: linear-gradient(#f3c79a 0, #b9b3bd 14px, #7f8fa6 60px, #35495f 180px, #14283a 420px);
-}
-[data-phase='quest'] :is(.soho, .pavement) { opacity: 0; }
-[data-phase='quest'] .soho { scale: 1.9; }
-
-/* The camera: .world moves, everything inside stays put */
-.world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; transition: transform 1.6s; }
-[data-phase='done'] .world { transition-duration: 2.6s; }
-.tree {
-  position: absolute; width: calc(var(--u) * 4.4); height: calc(var(--u) * 5.6); left: calc(var(--u) * -2.2); top: calc(var(--u) * -0.1);
-  max-width: none; transition: opacity 0.9s;
-}
-.soft, .lit { opacity: 0; }
-[data-phase='quest'] .soft { opacity: 1; }
-[data-phase='quest'] .sharp { opacity: 0; transition: opacity 0.5s 0.9s; }
-[data-phase='done'] .lit { opacity: 1; animation: switch-on 1.1s 1.9s both; }
-.tree-shadow {
-  position: absolute; width: calc(var(--u) * 4.2); height: calc(var(--u) * 0.7); left: calc(var(--u) * -2.1); top: calc(var(--u) * 4.98);
-  background: radial-gradient(closest-side, rgb(8 18 30 / 0.75), transparent);
-}
-.ribbon { overflow: visible; }
-.ribbon path { fill: none; stroke: #f8d48b; stroke-linecap: round; stroke-dasharray: 1; }
-.trail { stroke-width: 0.0028; filter: drop-shadow(0 0 0.012px #ffb54d); animation: draw 1.5s var(--glide) both; }
-[data-phase='done'] .trail { opacity: 0; transition: opacity 0.4s; }
-.ribbon .join { stroke-width: 0.022; opacity: 0.9; animation: draw 0.7s 2.1s var(--glide) both; }
-.hat { position: absolute; max-width: none; width: calc(var(--u) * 0.86); left: calc(var(--u) * -0.43); top: calc(var(--u) * -0.52); visibility: hidden; }
-[data-phase='done'] .hat { visibility: visible; animation: land 1.1s 3s both; }
-.veil {
-  position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 45%, rgb(4 26 20 / 0.3), rgb(3 14 18 / 0.74));
-}
-[data-phase='quest'] .veil { opacity: 1; }
-
 /* ---------- Questions ---------- */
+/* Positioned every frame by lib/stage.ts, in step with the canvas */
 .question {
-  position: absolute; left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); width: min(94vw, 62rem);
-  transform: translate(-50%, -50%); text-align: center;
+  position: absolute; left: 0; top: 0; width: min(94vw, 62rem); text-align: center; will-change: transform;
+  animation: appear 0.6s 0.45s both;
 }
-.question :is(h2, .caption) { transition: opacity 0.4s; }
-.question[data-active='false'] :is(h2, .caption) { opacity: 0; }
-.ball { position: relative; display: block; width: var(--ball); transition: transform 0.4s; }
-.sprig { position: absolute; max-width: none; width: 215%; left: -57.5%; top: -33%; transition: opacity 0.4s; }
+.question[data-active='false'] { opacity: 0; visibility: hidden; transition: opacity 0.45s, visibility 0.45s; animation: none; }
+.ball { position: relative; display: block; width: var(--ball); }
+.sprig { position: absolute; max-width: none; width: 215%; left: -57.5%; top: -33%; }
 .swing { position: relative; display: block; transform-origin: 50% 3%; filter: drop-shadow(0 14px 14px rgb(0 10 10 / 0.5)); transition: transform 0.6s cubic-bezier(0.3, 1.8, 0.5, 1), filter 0.4s; }
 @media (hover: hover) {
   .option:hover .swing { transform: rotate(6deg); }
@@ -140,13 +99,22 @@
 .option { transition: opacity 0.45s; }
 .option[data-state='chosen'] .swing { filter: drop-shadow(0 0 22px rgb(255 196 100 / 0.95)); }
 .option[data-state='passed'] { opacity: 0.22; }
-:is([data-phase='done'], [data-phase='intro']) :is(.option[data-state='passed'], .option[data-state='idle'], .sprig) { opacity: 0; }
-[data-phase='done'] .ball { transform-origin: 50% 55%; transform: scale(var(--pop)); transition: transform 1.7s 0.9s var(--glide); }
+
+/* The tree always keeps a good share of the screen; a long reading scrolls inside the card */
+.ending { max-height: calc(100dvh - 1.5rem); }
+@media (max-width: 899px) and (orientation: portrait) { .ending { max-height: 66dvh; } }
+.reading { mask-image: linear-gradient(#000 calc(100% - 14px), transparent); padding-bottom: 14px; }
+
+/* The helpers, conferring */
+.question { --elf: clamp(96px, min(27vw, 17svh), 170px); }
+.elf { width: var(--elf); transform-origin: 50% 90%; filter: drop-shadow(0 12px 14px rgb(0 10 10 / 0.5)); }
+.elf-left { animation: confer 2.6s ease-in-out infinite; --lean: 9deg; }
+.elf-right { animation: confer 2.6s -1.3s ease-in-out infinite; --lean: -9deg; }
 
 /* ---------- Text either side of the quest ---------- */
 .intro { position: absolute; top: clamp(1.4rem, 6svh, 4rem); left: 0; right: 0; padding: 0 1.4rem; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity 0.5s, translate 0.9s; }
 .scene:not([data-phase='intro']) .intro { opacity: 0; translate: 0 -40px; }
-.plan { position: absolute; bottom: 0; left: 0; right: 0; padding: 0 0.75rem max(0.75rem, env(safe-area-inset-bottom)); animation: arrive 0.9s 1.9s var(--glide) both; }
+.plan { position: absolute; bottom: 0; left: 0; right: 0; padding: 0 0.75rem max(0.75rem, env(safe-area-inset-bottom)); animation: arrive 0.9s 1.7s var(--glide) both; }
 @media (min-width: 900px), (min-width: 600px) and (orientation: landscape) {
   .intro { top: 0; bottom: 34svh; right: 47%; padding: 0 0 0 6vw; justify-content: center; align-items: flex-start; text-align: left; font-size: 1.3rem; }
   .plan { inset: 0 auto 0 4.5vw; width: min(43vw, 35rem); padding: 0; display: grid; align-items: center; }
@@ -156,31 +124,24 @@
 @media (max-height: 480px) and (orientation: landscape) {
   .intro { top: 0.5rem; bottom: 0.5rem; font-size: 0.9rem; }
   .intro h1 { font-size: 2.6rem; }
-  .soho { height: 84px; }
   .plan [data-slot='card'] { gap: 0.6rem; padding-block: 0.8rem 0.4rem; }
   .plan [data-slot='card-title'] { font-size: 1.3rem; }
 }
 
 .snow { pointer-events: none; transition: opacity 0.8s; }
 [data-phase='quest'] .snow { opacity: 0.35; }
-.snow i { position: absolute; top: -40px; width: var(--size); height: var(--size); opacity: var(--alpha); border-radius: 50%; background: #fff; filter: blur(var(--blur)); animation: fall var(--time) var(--wait) linear infinite; }
+.snow i { position: absolute; top: -40px; width: var(--size); height: var(--size); opacity: var(--alpha); border-radius: 50%; background: radial-gradient(closest-side, #fff var(--core), transparent); animation: fall var(--time) var(--wait) linear infinite; }
 
-/* Hold a dark frame until the tree has been fitted, then fade up */
+/* Hold a dark frame until the artwork is ready, then fade up */
 .scene::after { content: ''; position: absolute; inset: 0; background: #081421; pointer-events: none; transition: opacity 0.9s; }
 .scene[data-ready='true']::after { opacity: 0; }
 .scene:not([data-ready='true']) * { transition: none !important; }
 
 @keyframes fall { to { transform: translate(var(--drift), 108dvh); } }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes confer { 0%, 45%, 100% { transform: none; } 15%, 30% { transform: rotate(var(--lean)); } }
+@keyframes appear { from { opacity: 0; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(28px); } }
-@keyframes switch-on { 0% { opacity: 0; } 18% { opacity: 0.7; } 26% { opacity: 0.25; } 45% { opacity: 1; } 55% { opacity: 0.75; } 100% { opacity: 1; } }
-@keyframes land {
-  0% { transform: translateY(calc(var(--u) * -3)) rotate(-28deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  60% { transform: none; animation-timing-function: ease-out; }
-  78% { transform: translateY(calc(var(--u) * -0.1)) rotate(4deg); animation-timing-function: ease-in; }
-  100% { transform: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; transition-duration: 0.01s !important; transition-delay: 0s !important; }
+  *, *::before, *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; transition: none !important; }
   .snow i { animation: none; top: calc(var(--size) * 40); }
 }

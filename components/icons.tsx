@@ -1,6 +1,7 @@
 import {
-  Citrus, Clapperboard, Coffee, ConciergeBell, Croissant, EggFried, House, Image as Picture,
-  Martini, Sandwich, Store, Trees, Tv, createLucideIcon,
+  Castle, Cherry, ChefHat, Citrus, Clapperboard, Coffee, ConciergeBell, CookingPot, Croissant, Donut, Egg, EggFried,
+  Gem, Ghost, Ham, House, Image as Picture, Martini, PawPrint, Salad, Sandwich, Shrimp, Snowflake, Soup, Store, Trees,
+  Tv, createLucideIcon,
 } from 'lucide-react';
 
 const Teacup = createLucideIcon('teacup', [
@@ -27,6 +28,20 @@ export const icons = {
   martini: Martini,
   juice: Citrus,
   coffee: Coffee,
+  bagel: Donut,
+  fruit: Cherry,
+  egg: Egg,
+  pan: CookingPot,
+  bacon: Ham,
+  salad: Salad,
+  soup: Soup,
+  chef: ChefHat,
+  prawn: Shrimp,
+  paw: PawPrint,
+  snow: Snowflake,
+  castle: Castle,
+  gem: Gem,
+  ghost: Ghost,
 };
 
 export type IconName = keyof typeof icons;

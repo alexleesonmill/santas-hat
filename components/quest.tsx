@@ -4,45 +4,57 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from
 import { ArrowLeft, Copy, RotateCcw, Send } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Bauble } from '@/components/bauble';
+import { Bauble, FINISHES } from '@/components/bauble';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { ending, intro, questions } from '@/content';
+import { Elf } from '@/components/elf';
+import { elves, ending, intro, list, type Option, outcome, route, type StepId } from '@/content';
+import { type Fit, GROUND, HAT_TOP, type Hung, type Point, Stage } from '@/lib/stage';
 
 // Positions are in units of --u (see globals.css): x from the trunk, y down from the tip of the tree.
-type Point = { x: number; y: number };
-type Choice = { option: number; bauble: Point; next: Point };
+type Choice = Hung & { option: number; answer: Option };
 
-const FIRST: Point = { x: 0, y: 1.4 };
-const GROUND = 5.3;
-const HAT_TOP = -0.6;
+/** How far down the tree each question sits, whichever route he takes. */
+const DEPTH: Record<StepId, number> = { meal: 1.25, where: 1.85, dish: 2.45, elves: 2.45, quest: 3.05, film: 3.55, drink: 4.1, bar: 4.6 };
+const FIRST: Point = { x: 0, y: DEPTH.meal };
 
 /** Side-by-side layout. Keep in step with the `wide` variant in globals.css. */
 const WIDE = '(min-width: 900px), (min-width: 600px) and (orientation: landscape)';
 
-const FLAKES = Array.from({ length: 46 }, (_, i) => {
-  const near = i % 9 === 0;
+const FLAKES = Array.from({ length: 30 }, (_, i) => {
+  const near = i % 8 === 0;
   return {
     left: `${(i * 37.7) % 100}%`,
-    '--size': `${near ? 14 + (i % 4) * 4 : 3 + ((i * 7) % 5)}px`,
-    '--blur': `${near ? 4 : 0.4}px`,
-    '--alpha': near ? 0.35 : 0.5 + (i % 5) / 10,
+    '--size': `${near ? 22 + (i % 4) * 5 : 4 + ((i * 7) % 5)}px`,
+    '--core': near ? '0%' : '45%',
+    '--alpha': near ? 0.45 : 0.5 + (i % 5) / 10,
     '--time': `${near ? 9 : 14 + ((i * 5) % 11)}s`,
     '--wait': `${-((i * 3.1) % 25)}s`,
     '--drift': `${((i * 29) % 90) - 30}px`,
   };
 });
 
-const place = (p: Point) => ({ '--x': p.x, '--y': p.y }) as CSSProperties;
-const curve = (a: Point, b: Point, ease: number, bow = 0) =>
-  `M${a.x} ${a.y}C${a.x + bow} ${a.y + ease} ${b.x + bow} ${b.y - ease} ${b.x} ${b.y}`;
+/** The foil icon as an image, so the canvas can draw it on the hung bauble. */
+function foil(svg: SVGElement) {
+  const copy = svg.cloneNode(true) as SVGElement;
+  copy.setAttribute('width', '160');
+  copy.setAttribute('height', '160');
+  copy.setAttribute('stroke', getComputedStyle(svg).color);
+  copy.removeAttribute('class');
+  copy.removeAttribute('style');
+  return `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+}
 
 export default function Quest() {
   const [started, setStarted] = useState(false);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
-  const [view, setView] = useState({ x: 0, ground: 0, scale: 0.1, pop: 1 });
   const [ready, setReady] = useState(false);
+  const scene = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stage = useRef<Stage>(null);
+  const fitted = useRef<Fit>({ x: 0, ground: 0, scale: 0.1 });
+  const sections = useRef<(HTMLElement | null)[]>([]);
   const unit = useRef<HTMLDivElement>(null);
   const introText = useRef<HTMLElement>(null);
   const planCard = useRef<HTMLElement>(null);
@@ -51,7 +63,9 @@ export default function Quest() {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const step = choices.length;
-  const phase = !started ? 'intro' : step === questions.length ? 'done' : 'quest';
+  const answers = choices.map((c) => c.answer);
+  const steps = route(answers);
+  const phase = !started ? 'intro' : step === steps.length ? 'done' : 'quest';
   const node = (i: number) => (i === 0 ? FIRST : choices[i - 1].next);
 
   // Move focus with the camera so keyboard and screen reader users follow along.
@@ -60,40 +74,66 @@ export default function Quest() {
   }, [started, step]);
 
   // Before and after the quest the whole tree is in shot. Fit it into the space the text leaves.
-  useLayoutEffect(() => {
-    if (phase === 'quest') return;
-    const fit = () => {
-      const u = unit.current!.offsetWidth;
-      const { innerWidth: vw, innerHeight: vh } = window;
-      const wide = window.matchMedia(WIDE).matches;
-      let x = vw / 2;
-      let top = 0;
-      let ground = vh * 0.93;
-      if (wide) {
-        x = vw * 0.71;
-        top = vh * 0.03;
-        ground = vh * 0.91;
-      } else if (phase === 'intro') {
-        top = introText.current!.offsetTop + introText.current!.offsetHeight - 24;
-      } else {
-        top = 6;
-        ground = planCard.current!.offsetTop - 14;
-      }
-      const scale = Math.min((ground - top) / ((GROUND - HAT_TOP) * u), (vw * (wide ? 0.54 : 0.96)) / (4 * u));
-      const ball = document.querySelector<HTMLElement>('[data-ball]')!.offsetWidth;
-      setView({ x, ground, scale, pop: (0.5 * u) / ball });
-    };
-    fit();
-    document.fonts.ready.then(fit);
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, [phase]);
+  function fit(): Fit {
+    if (phase === 'quest') return fitted.current;
+    const u = unit.current!.offsetWidth;
+    const { clientWidth: vw, clientHeight: vh } = scene.current!;
+    const wide = window.matchMedia(WIDE).matches;
+    let x = vw / 2;
+    let top = 0;
+    let ground = vh * 0.93;
+    if (wide) {
+      x = vw * 0.71;
+      top = vh * 0.03;
+      ground = vh * 0.91;
+    } else if (phase === 'intro') {
+      top = introText.current!.offsetTop + introText.current!.offsetHeight - 24;
+    } else {
+      top = 6;
+      ground = planCard.current!.offsetTop - 14;
+    }
+    const scale = Math.max(0.01, Math.min((ground - top) / ((GROUND - HAT_TOP) * u), (vw * (wide ? 0.54 : 0.96)) / (4 * u)));
+    return (fitted.current = { x, ground, scale });
+  }
 
-  // Transitions stay off until the first fit has painted, so the tree doesn't slide in from nowhere.
-  useEffect(() => {
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
-    return () => cancelAnimationFrame(id);
+  function shoot(cut = false) {
+    const { clientWidth, clientHeight } = scene.current!;
+    stage.current!.resize(clientWidth, clientHeight, unit.current!.offsetWidth);
+    const clear = (sections.current[step]?.offsetHeight ?? 0) / 2 + 18;
+    stage.current!.go({ phase, clear, focus: node(Math.min(step, steps.length - 1)), fit: fit(), hung: choices }, cut);
+  }
+  const latest = useRef(shoot);
+  latest.current = shoot;
+
+  useLayoutEffect(() => {
+    const s = new Stage(canvas.current!, (toScreen, zoom) => {
+      for (const el of sections.current) {
+        if (!el) continue;
+        const at = toScreen({ x: Number(el.dataset.x), y: Number(el.dataset.y) });
+        el.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) translate(-50%, -50%) scale(${zoom})`;
+      }
+    });
+    stage.current = s;
+    let live = true;
+    const cut = () => live && latest.current(true);
+    // Hold a dark frame until the artwork is ready, then fade up.
+    Promise.all([Stage.preload(), document.fonts.ready]).then(() => {
+      cut();
+      if (live) setReady(true);
+    });
+    window.addEventListener('resize', cut);
+    return () => {
+      live = false;
+      window.removeEventListener('resize', cut);
+      s.destroy();
+    };
   }, []);
+
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    latest.current(first.current);
+    first.current = false;
+  }, [phase, step]);
 
   function begin() {
     moved.current = true;
@@ -105,20 +145,30 @@ export default function Quest() {
     const u = unit.current!.offsetWidth;
     const from = node(step);
     const ball = button.querySelector('[data-ball]')!.getBoundingClientRect();
-    const bauble = {
-      x: from.x + (ball.left + ball.width / 2 - window.innerWidth / 2) / u,
-      y: from.y + (ball.top + ball.height / 2 - window.innerHeight / 2) / u,
+    const { clientWidth, clientHeight } = scene.current!;
+    const at = {
+      x: from.x + (ball.left + ball.width / 2 - clientWidth / 2) / u,
+      y: from.y + (ball.top + ball.height / 2 - clientHeight / 2) / u,
+    };
+    const hung = {
+      at,
+      size: ball.width / u,
+      src: FINISHES[(option + step * 3) % FINISHES.length].src,
+      glyph: foil(button.querySelector('[data-ball] svg')!),
     };
     // Branch towards the side the bauble hangs on, staying inside the tree.
-    const middle = (questions[step].options.length - 1) / 2;
+    const { options } = steps[step];
+    const middle = (options.length - 1) / 2;
     const spread = middle ? Math.abs(option - middle) / middle : 0;
-    const limit = 0.15 + 0.25 * (step + 1);
-    const x = from.x + Math.sign(bauble.x - from.x) * (0.25 + 0.25 * spread);
-    const next = { x: Math.max(-limit, Math.min(limit, x)), y: from.y + 0.98 };
+    const following = route([...answers, options[option]])[step + 1];
+    const y = following ? DEPTH[following.id] : from.y;
+    const limit = y * 0.2;
+    const side = Math.abs(at.x - from.x) > 0.02 ? Math.sign(at.x - from.x) : from.x > 0 ? -1 : 1;
+    const next = { x: Math.max(-limit, Math.min(limit, from.x + side * (0.25 + 0.2 * spread))), y };
 
     setPicked(option);
     timer.current = setTimeout(() => {
-      setChoices((c) => [...c, { option, bauble, next }]);
+      setChoices((c) => [...c, { ...hung, option, answer: options[option], next }]);
       setPicked(null);
     }, 480);
   }
@@ -135,80 +185,63 @@ export default function Quest() {
     setStarted(false);
   }
 
-  const plan = choices.map((c, i) => ({
-    label: questions[i].planLabel,
-    value: questions[i].options[c.option].plan,
-    icon: questions[i].options[c.option].icon,
-    finish: c.option + i,
-  }));
-  const message = [ending.messageStart, '', ...plan.map((p) => `${p.label}: ${p.value}`), '', ending.messageEnd].join('\n');
+  const result = phase === 'done' ? outcome(steps, answers) : null;
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(message);
+      await navigator.clipboard.writeText(result!.message);
       toast.success(ending.copied);
     } catch {
       toast.error(ending.copyFailed);
     }
   }
 
-  const camera = phase === 'quest' ? node(step) : { x: 0, y: GROUND };
-  const pan = `translate(calc(var(--u) * ${-camera.x}), calc(var(--u) * ${-camera.y}))`;
-  const transform =
-    phase === 'quest'
-      ? `translate(50vw, 50dvh) scale(1) ${pan}`
-      : `translate(${view.x}px, ${view.ground}px) scale(${view.scale}) ${pan}`;
-  const ribbon = [{ x: 0, y: 0.25 }, ...choices.map((c) => c.bauble)];
-
   return (
-    <main
-      className="scene"
-      data-phase={phase}
-      data-ready={ready}
-      style={{ '--ground': `${view.ground}px`, '--pop': view.pop } as CSSProperties}
-    >
+    <main ref={scene} className="scene" data-phase={phase} data-ready={ready}>
       <div ref={unit} className="invisible absolute w-(--u)" aria-hidden="true" />
-
       <div className="stars" />
-      <div className="soho" />
-      <div className="pavement" />
+      <canvas ref={canvas} className="absolute inset-0 size-full" aria-hidden="true" />
 
-      <div className="world" style={{ transform }}>
-        <div className="tree-shadow" />
-        <img className="tree sharp" src="/art/tree.webp" alt="" />
-        <img className="tree soft" src="/art/tree-soft.webp" alt="" />
-        <img className="tree lit" src="/art/lit.webp" alt="" />
-        <svg className="tree ribbon" viewBox="-2.2 -0.1 4.4 5.6" aria-hidden="true">
-          {choices.map((c, i) => (
-            <path key={i} className="trail" pathLength={1} d={curve(c.bauble, { x: c.next.x, y: c.next.y - 0.37 }, 0.3)} />
-          ))}
-          {phase === 'done' &&
-            ribbon.slice(1).map((p, i) => <path key={i} className="join" pathLength={1} d={curve(ribbon[i], p, 0.25, (i % 2 ? -0.13 : 0.13) * (i + 1.4))} />)}
-        </svg>
-        <img className="hat" src="/art/hat.webp" alt="" />
-      </div>
-
-      <div className="veil" />
-
-      {/* The questions sit in the same moving world, above the veil */}
-      <div className="world" style={{ transform }}>
-        {questions.slice(0, step + 1).map((q, i) => {
+        {steps.map((q, i) => {
+          // Only the current question and the one being left are ever on the page.
+          if (i > step || i < step - 1) return null;
           const chosen = choices[i]?.option ?? (i === step ? picked : null);
           return (
             <section
-              key={i}
+              key={`${i}-${q.id}`}
               className="question"
               data-active={phase === 'quest' && i === step}
-              style={place(node(i))}
+              ref={(el) => {
+                sections.current[i] = el;
+              }}
+              data-x={node(i).x}
+              data-y={node(i).y}
               inert={phase !== 'quest' || i !== step}
             >
               <h2
                 ref={phase === 'quest' && i === step ? heading : undefined}
                 tabIndex={-1}
-                className="mx-auto max-w-[24em] font-display text-[clamp(1.4rem,min(6.5vw,4.2svh),3.25rem)] wide:text-[clamp(1.7rem,min(4vw,5.4svh),3.25rem)] leading-[1.12] text-balance outline-none"
+                className="mx-auto max-w-[24em] font-display text-[clamp(1.25rem,min(6.5vw,3.9svh),3.25rem)] wide:text-[clamp(1.7rem,min(4vw,5.4svh),3.25rem)] leading-[1.12] text-balance outline-none"
               >
                 {q.question}
               </h2>
+              {q.shortlist ? (
+                <div className="mt-[clamp(3.5rem,13svh,7rem)]">
+                  <div className="flex items-center justify-center gap-[calc(var(--ball)*0.16)]">
+                    <Elf initial="V" className="elf-left" />
+                    <span data-ball className="ball self-end" style={{ '--ball': 'calc(var(--elf) * 0.62)' } as CSSProperties}>
+                      <Bauble icon="soho" finish={i * 3} />
+                    </span>
+                    <Elf initial="A" className="elf-right" />
+                  </div>
+                  <p className="mx-auto mt-6 max-w-[26em] px-4 text-pretty text-foreground/90">
+                    {elves.before} {list(q.shortlist, 'and')}. {elves.after}
+                  </p>
+                  <Button size="lg" className="mt-6" onClick={(e) => choose(0, e.currentTarget.closest('section')!)}>
+                    {elves.next}
+                  </Button>
+                </div>
+              ) : (
               <div
                 className="mt-[clamp(1.5rem,7svh,4.5rem)] grid grid-cols-2 justify-center gap-y-[clamp(1.2rem,4svh,2.5rem)] wide:grid-cols-[repeat(var(--cols),min(13.5rem,23vw))]"
                 style={{ '--cols': q.options.length > 4 ? 3 : q.options.length } as CSSProperties}
@@ -218,24 +251,27 @@ export default function Quest() {
                     key={o.label}
                     variant="bauble"
                     size="auto"
-                    className="option mx-auto w-[min(42vw,12rem)] wide:w-full wide:max-w-48 text-[clamp(1.05rem,2.6svh,1.3rem)] leading-tight"
+                    className="option mx-auto max-[899px]:portrait:odd:last:col-span-2 w-[min(42vw,12rem)] wide:w-full wide:max-w-48 text-[clamp(1.05rem,2.6svh,1.3rem)] leading-tight"
                     data-state={chosen === null ? 'idle' : chosen === j ? 'chosen' : 'passed'}
                     onClick={(e) => choose(j, e.currentTarget)}
                   >
                     <span data-ball className="ball">
                       <img className="sprig" src="/art/sprig.webp" alt="" />
                       <span className="swing">
-                        <Bauble icon={o.icon} finish={i + j} />
+                        <Bauble icon={o.icon} finish={i * 3 + j} />
                       </span>
                     </span>
-                    <span className="caption">{o.label}</span>
+                    <span className="caption">
+                      {o.label}
+                      {o.note && <span className="mt-0.5 block text-[0.82em] font-normal text-foreground/70">{o.note}</span>}
+                    </span>
                   </Button>
                 ))}
               </div>
+              )}
             </section>
           );
         })}
-      </div>
 
       <div className="snow" aria-hidden="true">
         {FLAKES.map((f, i) => (
@@ -264,34 +300,37 @@ export default function Quest() {
         </Button>
       )}
 
-      {phase === 'done' && (
+      {result && (
         <section ref={planCard} className="plan">
-          <Card className="gap-3 bg-card/95 py-4 shadow-2xl roomy:gap-7 roomy:py-9">
-            <CardHeader className="px-5 roomy:px-10">
-              <CardTitle
-                ref={heading}
-                tabIndex={-1}
-                className="font-display text-[clamp(1.45rem,min(6.8vw,4svh),2.1rem)] roomy:text-[2.9rem] leading-[1.1] font-normal text-balance outline-none"
-              >
-                {ending.title}
+          <Card className="ending gap-3 bg-card/95 py-4 shadow-2xl roomy:gap-7 roomy:py-9">
+            <CardHeader className="gap-0 px-5 roomy:px-10">
+              <CardTitle ref={heading} tabIndex={-1} className="font-normal outline-none">
+                <span className="block text-base leading-snug text-gold roomy:text-lg">{ending.found} </span>
+                <span className="mt-1 block font-display text-[clamp(1.9rem,min(9vw,5svh),2.6rem)] leading-[1.02] text-balance roomy:text-[3.4rem]">
+                  {result.character.name}
+                </span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="px-5 roomy:px-10">
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 roomy:gap-x-6 roomy:gap-y-5">
-                {plan.map((p) => (
-                  <div key={p.label} className="flex items-center gap-2 roomy:gap-4">
-                    <Bauble icon={p.icon} finish={p.finish} className="w-11 shrink-0 roomy:w-18" />
+            <CardContent tabIndex={0} role="group" aria-label={ending.found + ' ' + result.character.name} className="reading min-h-0 space-y-3 overflow-y-auto outline-none px-5 text-[0.95rem] leading-snug roomy:space-y-6 roomy:px-10 roomy:text-lg">
+              <p className="text-pretty">
+                {result.character.reading} <span className="text-muted-foreground">{result.stars}</span>
+              </p>
+              <dl className="space-y-1.5 roomy:space-y-3">
+                {result.plan.map((p) => (
+                  <div key={p.label} className="flex items-center gap-3 roomy:gap-4">
+                    <Bauble icon={answers[p.step].icon} finish={choices[p.step].option + p.step * 3} className="w-9 shrink-0 roomy:w-14" />
                     <div className="min-w-0 leading-tight">
-                      <dt className="text-sm text-muted-foreground">{p.label}</dt>
-                      <dd className="text-base font-medium text-balance roomy:text-lg">{p.value}</dd>
+                      <dt className="sr-only">{p.label}</dt>
+                      <dd className="font-medium text-pretty">{p.short ?? p.value}</dd>
                     </div>
                   </div>
                 ))}
               </dl>
+              <p className="text-pretty text-gold">{ending.wish}</p>
             </CardContent>
             <CardFooter className="flex-wrap gap-x-1 gap-y-1 px-5 roomy:px-10">
               <Button asChild className="h-11 w-full roomy:h-13 roomy:text-lg roomy:mb-2">
-                <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">
+                <a href={`https://wa.me/?text=${encodeURIComponent(result.message)}`} target="_blank" rel="noreferrer">
                   <Send /> {ending.send}
                 </a>
               </Button>

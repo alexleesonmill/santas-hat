@@ -9,7 +9,9 @@ A one-page choose-your-own-adventure. Each choice moves you down the Christmas t
 
 ## Change the wording or options
 
-Everything the reader sees is in `content.ts`. To add an option, add a line to that question's `options` with an `icon` name from `components/icons.tsx` (any lucide icon can be added there). Two to six options per question fit comfortably.
+Everything the reader sees is in `content.ts`: the questions, what the helpers cook, the elves' shortlists, and the 16 characters he can turn out to be (one for each mix of quest and drink) with a closing line for each mix of meal and where. Icons are listed in `components/icons.tsx`; any lucide icon can be added there.
+
+The scene is drawn on one canvas by `lib/stage.ts`. Keep it that way: moving the tree as page elements crashed iPhones.
 
 ## What it's built with
 
