@@ -15,13 +15,18 @@ export type Option = {
   quip?: string;
   icon: IconName;
 };
-export type StepId = 'meal' | 'where' | 'dish' | 'elves' | 'quest' | 'film' | 'drink' | 'bar';
+export type StepId = 'meal' | 'where' | 'dish' | 'elves' | 'quest' | 'drink' | 'bar';
 export type Step = { id: StepId; question: string; options: Option[]; shortlist?: string[] };
 
-/** The helpers, by hair, so the names can't get lost. To swap who is who, swap the two names. */
+/** The helpers, by hair, so the names can't get lost. To swap who is who, swap the two lines.
+ *
+ * Add a mobile to `phone` (07… or +44…) and the ending shows a "Send to" button for each helper.
+ * Leave them blank and there is one button that lets him choose the chat. Anything typed here can
+ * be found by anyone who can open the site or the repo.
+ */
 export const helpers = {
-  curly: { name: 'Amelia' },
-  straight: { name: 'Verity' },
+  curly: { name: 'Amelia', phone: '' },
+  straight: { name: 'Verity', phone: '' },
 };
 export type Helper = keyof typeof helpers;
 
@@ -37,7 +42,6 @@ export const visits: Partial<Record<StepId, { who: Helper | 'santa'; side: 'left
     { who: 'straight', side: 'right' },
   ],
   quest: [{ who: 'curly', side: 'left' }],
-  film: [{ who: 'straight', side: 'left' }],
   drink: [{ who: 'curly', side: 'right' }],
   bar: [{ who: 'straight', side: 'right' }],
 };
@@ -45,7 +49,7 @@ export const visits: Partial<Record<StepId, { who: Helper | 'santa'; side: 'left
 export const intro = {
   title: 'Santa’s lost his hat',
   blurb:
-    'Santa needs a hat to help him bring joy and cheer this Christmas but, alas, he’s somehow lost it in Soho! Complete a series of quests to track it down, and find out who you really are along the way.',
+    'Santa needs a hat to help him bring joy and cheer this Christmas but, alas, he’s lost it in Soho! Solve the puzzle to track it down, and find out which Christmas character you are.',
   helpers: 'Two little helpers, Verity and Amelia, will be joining you.',
   button: 'Find that hat',
 };
@@ -74,45 +78,43 @@ const where: Step = {
 
 const dishQuestion = 'Your little helpers are putting their aprons on. What shall they make you?';
 
+/** Breakfast and brunch share a menu. */
+const morning: Option[] = [
+  { id: 'bagels', label: 'Smoked salmon bagels', plan: 'smoked salmon and cream cheese bagels', quip: 'The 007 of breakfast options.', icon: 'bagel' },
+  { id: 'granola', label: 'Fruit, yoghurt and granola', plan: 'fruit, yoghurt, granola and honey', quip: 'Suspiciously virtuous. We’ll be checking your pockets for crisps.', icon: 'fruit' },
+  { id: 'benedict', label: 'Eggs Benedict', plan: 'eggs Benedict', quip: 'Realistically, the elves are buying in the hollandaise.', icon: 'breakfast' },
+  { id: 'pastries', label: 'Pastries', plan: 'pastries', quip: 'Plural.', icon: 'brunch' },
+];
+
 /** `in` is what the helpers will cook. `out` is the shortlist the elves think about. */
 const menus: Record<string, { in: Option[]; out: string[]; outQuip: string }> = {
   breakfast: {
-    in: [
-      { id: 'bagels', label: 'Smoked salmon bagels', plan: 'smoked salmon and cream cheese bagels', quip: 'Salmon before noon. Somebody thinks he’s at the Savoy.', icon: 'bagel' },
-      { id: 'granola', label: 'Fruit, yoghurt and granola', plan: 'fruit, yoghurt, granola and honey', quip: 'Suspiciously virtuous. We’ll be checking your pockets for biscuits.', icon: 'fruit' },
-      { id: 'poached', label: 'Poached eggs on toast', plan: 'poached eggs on toast', quip: 'Firm on the outside, soft in the middle. The eggs are nice too.', icon: 'egg' },
-      { id: 'pastries', label: 'Pastries', plan: 'pastries', quip: 'Plural. Nobody’s judging. Everybody’s counting.', icon: 'brunch' },
-    ],
+    in: morning,
     out: ['Lantana', 'the Ivy Cafe', 'Brother Marcus'],
-    outQuip: 'Trousers on before ten! The elves are writing this down.',
+    outQuip: 'Dressed before ten! The elves are writing this down.',
   },
   brunch: {
-    in: [
-      { id: 'shakshuka', label: 'Shakshuka', plan: 'shakshuka', quip: 'Eggs that went on a gap year and won’t stop talking about it.', icon: 'pan' },
-      { id: 'benedict', label: 'Eggs Benedict', plan: 'eggs Benedict', quip: 'Breakfast, but in a dinner jacket.', icon: 'breakfast' },
-      { id: 'avocado', label: 'Avocado toast with bacon', plan: 'avocado toast with bacon and tomatoes', quip: 'You’re basically a millennial now. Best of luck buying a house.', icon: 'bacon' },
-      { id: 'bec', label: 'BEC', note: 'bacon, egg and cheese', plan: 'a BEC', quip: 'You’ll order it in a New York accent. In our kitchen. Please don’t.', icon: 'lunch' },
-    ],
+    in: morning,
     out: ['Scarlett Green', 'the Ivy Cafe', 'Brother Marcus'],
-    outQuip: 'You’ll queue, happily, for eggs you own at home.',
+    outQuip: 'You’ll queue, happily, for eggs you could make at home.',
   },
   lunch: {
     in: [
-      { id: 'salad', label: 'Chicken and avocado salad', plan: 'chicken and avocado salad', quip: 'A salad. In December. Who are you trying to impress?', icon: 'salad' },
+      { id: 'salad', label: 'Chicken and avocado salad', plan: 'chicken and avocado salad', quip: 'A salad. In January. The usual, sir?', icon: 'salad' },
       { id: 'soup', label: 'Amelia’s tomato soup', plan: 'Amelia’s tomato soup', quip: 'Wise. She’d have found out if you’d picked anything else.', icon: 'soup' },
-      { id: 'shakshuka', label: 'Shakshuka', plan: 'shakshuka', quip: 'You’ll say it perfectly, then spill it down your shirt.', icon: 'pan' },
+      { id: 'shakshuka', label: 'Shakshuka', plan: 'shakshuka', quip: 'You’ll say it perfectly. Twice.', icon: 'pan' },
     ],
     out: ['the Ivy Cafe', 'The Soho Social', 'B Bagel'],
     outQuip: '“Just a light bite,” you’ll say, opening the pudding menu.',
   },
   dinner: {
     in: [
-      { id: 'moussaka', label: 'Moussaka', plan: 'moussaka', quip: 'Three hours of layering, and you’ll ask if there’s any ketchup.', icon: 'chef' },
-      { id: 'stew', label: 'Beef stew', plan: 'beef stew', quip: 'Warm, comforting and best left alone for a few hours. We see the appeal.', icon: 'pan' },
-      { id: 'orzo', label: 'Ottolenghi prawn orzo', plan: 'Ottolenghi orzo with prawns, tomato and marinated feta', quip: 'That’s three shops and eleven spices. You’re welcome.', icon: 'prawn' },
+      { id: 'moussaka', label: 'Moussaka', plan: 'moussaka', quip: 'Warm, hearty and multi-layered. And that’s just the elves.', icon: 'chef' },
+      { id: 'stew', label: 'Beef stew', plan: 'beef stew', quip: 'Days and days (and days) of fun.', icon: 'pan' },
+      { id: 'burgers', label: 'Mini burgers', plan: 'mini burgers', quip: 'Polly, put the footie on!', icon: 'burger' },
     ],
     out: ['Tonkotsu', 'Hoppers', 'Brasserie Zédel', 'The French House'],
-    outQuip: 'You’ve already read all the menus online. Twice.',
+    outQuip: 'Loud? Yes. Pizza or noodles? Almost certainly. Fun? 100%.',
   },
 };
 
@@ -128,21 +130,10 @@ const quest: Step = {
   id: 'quest',
   question: 'Now you’ve planned your sustenance, choose your first quest. Where could that hat be?',
   options: [
-    { id: 'cinema', label: 'Cinema trip', plan: 'A cinema trip', icon: 'cinema' },
-    { id: 'gallery', label: 'Renoir and Love', note: 'at the National Gallery', plan: 'Renoir and Love at the National Gallery', quip: 'One hour on love, two in the gift shop.', icon: 'gallery' },
-    { id: 'telly', label: 'Film at home', plan: 'A film at home', quip: 'You’ll fight for the remote, choose the film, then sleep through it.', icon: 'film' },
-    { id: 'park', label: 'Walk in Regent’s Park', plan: 'A walk in Regent’s Park', quip: 'There will be ducks. You will name at least one.', icon: 'park' },
-  ],
-};
-
-// UK release dates checked 22 December 2026
-const film: Step = {
-  id: 'film',
-  question: 'It could be under any of those seats. Which film shall we search?',
-  options: [
-    { id: 'tiger', label: 'Paper Tiger', note: 'from 1 January', plan: 'Paper Tiger (out 1 January)', quip: 'Two brothers and the Russian mafia. Still calmer than Christmas dinner.', icon: 'paw' },
-    { id: 'winter', label: 'A Long Winter', note: 'from 15 January', plan: 'A Long Winter (out 15 January)', quip: 'You’ll check your watch twice and call it “atmospheric”.', icon: 'snow' },
-    { id: 'elsinore', label: 'Elsinore', note: 'from 29 January', plan: 'Elsinore (out 29 January)', quip: 'Andrew Scott being marvellous. You’ll say it’s dust in your eye.', icon: 'castle' },
+    { id: 'cinema', label: 'Cinema trip', plan: 'A cinema trip', quip: 'Long screenings, limited legroom and the twinkle of other people’s phones. Ah, culture.', icon: 'cinema' },
+    { id: 'gallery', label: 'Constantinople to Istanbul', note: 'at the V&A', plan: 'Constantinople to Istanbul at the V&A', quip: 'One hour on the empires, two in the gift shop.', icon: 'museum' },
+    { id: 'telly', label: 'Film at home', plan: 'A film at home', quip: 'Crisps and napping. Dream combo.', icon: 'film' },
+    { id: 'park', label: 'A walk', note: 'you choose where', plan: 'A walk, you choose where', quip: 'Strategic coffee and cinnamon bun stops galore: a gourmet’s tour of London. Strong choice.', icon: 'walk' },
   ],
 };
 
@@ -150,10 +141,10 @@ const drink: Step = {
   id: 'drink',
   question: 'With all this questing you must be parched! How will you hydrate?',
   options: [
-    { id: 'tea', label: 'A cup of tea', plan: 'A cup of tea', quip: 'Milk in last, opinions in first.', icon: 'tea' },
+    { id: 'tea', label: 'A cup of tea', plan: 'A cup of tea', quip: 'You don’t get that on holiday!', icon: 'tea' },
     { id: 'martini', label: 'A martini', plan: 'A martini', icon: 'martini' },
-    { id: 'juice', label: 'A fresh juice', plan: 'A fresh juice', quip: 'That’s one of your five a day. We’ll believe the other four when we see them.', icon: 'juice' },
-    { id: 'coffee', label: 'Coffee at home', plan: 'A coffee at home', quip: 'Nobody makes it like you do. Nobody’s allowed to try.', icon: 'coffee' },
+    { id: 'juice', label: 'A fresh juice', plan: 'A fresh juice', quip: 'That’s one of your five a day. The chateaubriand doesn’t count.', icon: 'juice' },
+    { id: 'coffee', label: 'Coffee at home', plan: 'A coffee at home', quip: 'Nobody makes it like you do. The elves would like a chocolate alongside, please.', icon: 'coffee' },
   ],
 };
 
@@ -161,8 +152,8 @@ const bar: Step = {
   id: 'bar',
   question: 'Someone at the bar has seen a hat! Which bar, though?',
   options: [
-    { id: 'connaught', label: 'The Connaught', note: 'the fancy one', plan: 'at the Connaught', quip: 'There’s a martini trolley. We’ll be hearing about the trolley until Easter.', icon: 'gem' },
-    { id: 'brutes', label: 'Brutes of Mayfair', note: 'the Monster Munch one', plan: 'at Brutes of Mayfair, with Monster Munch', quip: 'A very posh drink with a bag of crisps. Peak Michael.', icon: 'ghost' },
+    { id: 'connaught', label: 'The Connaught', note: 'the fancy one', plan: 'at the Connaught', quip: 'Looks like water. Two litres a day would be ideal.', icon: 'gem' },
+    { id: 'brutes', label: 'Brutes of Mayfair', note: 'the Monster Munch one', plan: 'at Brutes of Mayfair, with Monster Munch', quip: 'A garnish of pickled onion Monster Munch? Oh go on then.', icon: 'ghost' },
   ],
 };
 
@@ -191,7 +182,6 @@ export function route(answers: Option[]): Step[] {
   if (!fed) return steps;
   const q = ask(quest);
   if (!q) return steps;
-  if (q.id === 'cinema' && !ask(film)) return steps;
   const d = ask(drink);
   if (!d) return steps;
   if (d.id === 'martini') ask(bar);
@@ -215,39 +205,39 @@ const characters: Record<string, Record<string, Character>> = {
     },
     martini: {
       name: 'Blitzen',
-      reading: 'Always ready to get blitzed on martinis. You’ll declare the film a triumph in the foyer, having snored through forty minutes of it with your mouth open.',
+      reading: 'Always ready to get blitzed on martinis. You’ll declare the film a triumph, having snored through forty minutes of it.',
     },
     juice: {
       name: 'Comet',
-      reading: 'You arrive in a blaze and vanish halfway through, because you had a large juice and you’re not twenty-five any more. You’ll need the plot explaining. Loudly.',
+      reading: 'You arrive in a blaze and vanish halfway through, because you had a large juice and you’re not twenty-five any more.',
     },
     coffee: {
       name: 'The Ghost of Christmas Present',
-      reading: 'Big heart, bigger gob. You’ve got thoughts on the trailers, the legroom and the price of popcorn, and we’ve gone and given you caffeine. This one’s on us.',
+      reading: 'You’ve got thoughts on the volume, the crowd, and the state of the loos, and we’ve gone and given you caffeine. This one’s on us.',
     },
   },
   gallery: {
     tea: {
       name: 'Good King Wenceslas',
-      reading: 'You look out, you spot a painting, you say “hmm”. You haven’t a clue. Everyone follows in your footsteps anyway, mostly because you’re heading straight for the café.',
+      reading: 'You look out, you spot a mosaic, you say “hmm”. You haven’t a clue. Everyone follows in your footsteps anyway, mostly because you’re heading straight for the café.',
     },
     martini: {
       name: 'Donner',
-      reading: 'Like the kebab, which is exactly where this evening is heading. One martini and you’re an expert on brushwork. Two, and you’re telling a security guard you could’ve painted that.',
+      reading: 'One martini and you’re an expert on mosaics. Two, and you’re telling a security guard you could’ve tiled that.',
     },
     juice: {
       name: 'The Nutcracker',
-      reading: 'Stiff upper lip, stiffer lower back. You’ll march round reading every single label, sipping your juice and pretending you’re not desperate for a sit-down and a wee.',
+      reading: 'Blimey, this exhibition is long! Where’s the gift shop and the loo?',
     },
     coffee: {
       name: 'The Ghost of Christmas Past',
-      reading: 'You remember when this was quieter, cheaper and better lit, and by room three we’ll all wish you didn’t. Strong coffee, stronger opinions, squeaky shoes.',
+      reading: 'The first three rooms (out of twenty-four) were the best by far. Halfway through you remember why you don’t do this too often.',
     },
   },
   telly: {
     tea: {
       name: 'A Snowman',
-      reading: 'Cold feet, hot tea, impossible to shift. You’ll melt into that sofa with one hand in the biscuits and the other down your waistband. Do not approach with plans.',
+      reading: 'Cold feet, hot tea, impossible to shift. You’ll melt into that sofa, one hand on the crisp bowl and the other fending off elves.',
     },
     martini: {
       name: 'The Fourth Wise Man',
@@ -255,17 +245,17 @@ const characters: Record<string, Record<string, Character>> = {
     },
     juice: {
       name: 'Prancer',
-      reading: 'Your body is a temple, and tonight the temple is in its pants. You’ll mention the juice twice, polish off the good chocolates, and blame the elves.',
+      reading: 'Your body is a temple, and tonight the temple is on the sofa. You’ll mention the juice twice, polish off the olives, and blame the elves.',
     },
     coffee: {
       name: 'Ebenezer Scrooge',
-      reading: 'Pay cinema prices, with a perfectly good telly right there? You tight old so-and-so. The heating’s staying off, and your heart of gold is strictly confidential.',
+      reading: 'Have a perfectly might-not-be-good film ruined by grotty so-and-sos on their phones? That’s what you had daughters for!',
     },
   },
   park: {
     tea: {
       name: 'Rudolph',
-      reading: 'Red nose, loud voice, no idea where you’re going. You said it was a short cut. It’s never a short cut. We’d still follow you anywhere, moaning the entire way.',
+      reading: 'Red nose, dogged enthusiasm, no idea where we’re going. The elves said it was a short cut. It’s never a short cut. That must be a café up ahead…',
     },
     martini: {
       name: 'Jack Frost',
@@ -273,11 +263,11 @@ const characters: Record<string, Record<string, Character>> = {
     },
     juice: {
       name: 'Dasher',
-      reading: 'It’s not a race, Michael. You’ve done ten thousand steps before anyone’s found their other glove, and forty metres back your helpers are using words Santa shouldn’t hear.',
+      reading: 'It’s not a race, Michael. You’ve done ten thousand steps before the elves have tied their shoelaces. They’re forty metres back and using words Santa shouldn’t hear.',
     },
     coffee: {
       name: 'A Lord a-Leaping',
-      reading: 'Leaping was the plan. In practice it’s one lap, a noise every time you sit down, and half an hour on a bench with your coffee, slagging off other people’s dogs.',
+      reading: 'Leaping was the plan. In practice it’s one lap of several nice cafés and half an hour on a bench inventing names for the ducks.',
     },
   },
 };
@@ -285,18 +275,38 @@ const characters: Record<string, Record<string, Character>> = {
 export const ending = {
   /** Sits above the character's name */
   found: `Hat found, ${santa}! You’re clearly`,
+  /** Everyone who finishes wins */
+  prize: {
+    title: 'Your prize: a real hat',
+    text: 'Your elves are taking you hat shopping, with a drink on the way (boozy or not, your call) and dinner to finish. We’ll agree the details together.',
+  },
   wish: 'We wish you speed and good fortune on your quest, Young Elf.',
   /** Shown while there is more of the plan below the fold */
   more: 'Read on',
   send: 'Send to your helpers',
-  copy: 'Copy the plan',
-  copied: 'Plan copied',
+  /** Goes before the helper's name when their number is filled in */
+  sendTo: 'Send to',
+  copy: 'Copy result',
+  copied: 'Result copied',
   copyFailed: 'Your browser blocked copying. Use the send button instead.',
   restart: 'Start again',
   /** First and last lines of the WhatsApp message */
   messageStart: 'I found Santa’s hat! 🎅',
   messageEnd: 'Little helpers, are you ready?',
 };
+
+/** One WhatsApp link per helper with a number, or a single one that asks which chat to use. */
+export function sendLinks(message: string) {
+  const text = `?text=${encodeURIComponent(message)}`;
+  const direct = [helpers.straight, helpers.curly]
+    .map(({ name, phone }) => ({
+      label: `${ending.sendTo} ${name}`,
+      number: phone.replace(/\(0\)/, '').replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '44'),
+    }))
+    .filter((h) => h.number)
+    .map((h) => ({ label: h.label, href: `https://wa.me/${h.number}${text}` }));
+  return direct.length ? direct : [{ label: ending.send, href: `https://wa.me/${text}` }];
+}
 
 export type PlanRow = { label: string; value: string; short?: string; quip?: string; step: number };
 
@@ -315,7 +325,7 @@ export function outcome(steps: Step[], answers: Option[]) {
       quip: (get('dish') ?? get('elves')!).quip,
       step: at('meal'),
     },
-    { label: 'Quest', value: get('film') ? `${q.plan}: ${get('film')!.plan}` : q.plan, quip: (get('film') ?? q).quip, step: at('quest') },
+    { label: 'Quest', value: q.plan, quip: q.quip, step: at('quest') },
     { label: 'Drink', value: get('bar') ? `${d.plan} ${get('bar')!.plan}` : d.plan, quip: (get('bar') ?? d).quip, step: at('drink') },
   ];
   const message = [

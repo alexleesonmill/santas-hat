@@ -100,12 +100,6 @@
 .option[data-state='chosen'] .swing { filter: drop-shadow(0 0 22px rgb(255 196 100 / 0.95)); }
 .option[data-state='passed'] { opacity: 0.22; }
 
-/* The tree always keeps a good share of the screen; a long reading scrolls inside the card */
-.ending { max-height: calc(100dvh - 1.5rem); }
-@media (max-width: 899px) and (orientation: portrait) { .ending { max-height: 66dvh; } }
-.reading { padding-bottom: 4px; }
-.reading[data-more="true"] { mask-image: linear-gradient(#000 calc(100% - 14px), transparent); padding-bottom: 14px; }
-
 /* The helpers, conferring */
 .question { --elf: clamp(124px, min(39vw, 25svh), 250px); }
 .elf { filter: drop-shadow(0 8px 10px rgb(0 10 10 / 0.45)); }
@@ -124,26 +118,34 @@
 .visitors[data-leaving='true'] .visitor { translate: 0 100%; transition: translate 0.4s ease-in; }
 
 /* On the ending she leans on the top edge of the card */
-.ending { --lean: clamp(118px, 19svh, 200px); }
+.scene { --lean: clamp(104px, 14svh, 170px); }
 .leaning { position: absolute; z-index: -1; right: 1.1rem; bottom: calc(100% - 5px); height: var(--lean); max-width: none; animation: pop-up 0.8s 3.6s cubic-bezier(0.25, 1.35, 0.45, 1) both; }
 @media (max-height: 480px) { .leaning { display: none; } }
 
 /* ---------- Text either side of the quest ---------- */
 .intro { position: absolute; top: clamp(1.4rem, 6svh, 4rem); left: 0; right: 0; padding: 0 1.4rem; display: flex; flex-direction: column; align-items: center; text-align: center; transition: opacity 0.5s, translate 0.9s; }
 .scene:not([data-phase='intro']) .intro { opacity: 0; translate: 0 -40px; }
-.plan { position: absolute; bottom: 0; left: 0; right: 0; padding: 0 0.75rem max(0.75rem, env(safe-area-inset-bottom)); animation: arrive 0.9s 1.7s var(--glide) both; }
+/* The ending is one ordinary scrolling page over the scene. Never put a scrolling box inside the
+   card: on small phones the write-up couldn't be read. */
+.plan {
+  position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: 33dvh 0.75rem max(1rem, env(safe-area-inset-bottom)); animation: arrive 0.9s 1.7s var(--glide) both;
+}
+.plan > * { flex: none; margin-top: auto; }
+.read-on { position: absolute; bottom: max(1rem, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; animation: appear 0.5s 2.8s both; }
 @media (min-width: 900px), (min-width: 600px) and (orientation: landscape) {
   .intro { top: 0; bottom: 34svh; right: 47%; padding: 0 0 0 6vw; justify-content: center; align-items: flex-start; text-align: left; font-size: 1.3rem; }
-  .plan { inset: 0 auto 0 4.5vw; width: min(43vw, 35rem); padding: 0 0 max(1rem, 3svh); display: grid; align-items: end; }
+  .plan { inset: 0 auto 0 4.5vw; width: min(43vw, 35rem); padding: calc(var(--lean) + 0.6rem) 0 max(1rem, 3svh); }
+  .read-on { left: calc(4.5vw + min(43vw, 35rem) / 2); }
 }
-@media (min-width: 900px) and (min-height: 481px) { .ending { max-height: calc(100dvh - var(--lean) - 3svh - 1.2rem); } }
 @media (max-height: 640px) { .intro { font-size: 0.95rem; top: 0.9rem; } }
 @media (min-width: 600px) and (max-width: 1199px) and (orientation: landscape) { .intro { right: 50%; padding-left: 4.5vw; font-size: 1rem; } }
 @media (max-height: 480px) and (orientation: landscape) {
   .intro { top: 0.5rem; bottom: 0.5rem; font-size: 0.9rem; }
   .intro h1 { font-size: 2.6rem; }
   .plan [data-slot='card'] { gap: 0.6rem; padding-block: 0.8rem 0.4rem; }
-  .plan [data-slot='card-title'] { font-size: 1.3rem; }
+  .plan { padding-top: 0.8rem; }
+  .plan [data-slot='card-title'] > span:last-child { font-size: 1.6rem; }
 }
 
 .snow { pointer-events: none; transition: opacity 0.8s; }
@@ -163,4 +165,22 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; transition: none !important; }
   .snow i { animation: none; top: calc(var(--size) * 40); }
+}
+
+/* Small phones: Michael has one, so nothing important may be squeezed out */
+@media (max-height: 680px) and (orientation: portrait) {
+  .scene { --ball: clamp(62px, 13svh, 84px); }
+  .question h2 { font-size: 1.3rem; }
+  .options { margin-top: 1.6rem; row-gap: 0.9rem; }
+  .option { gap: 0.5rem; font-size: 1rem; }
+  .intro { top: 0.8rem; font-size: 1rem; line-height: 1.4; }
+  .intro h1 { font-size: 2.6rem; }
+  .intro-elves { display: none; }
+  .intro-elves + p { text-align: center; }
+  .intro button { margin-top: 0.8rem; height: 2.75rem; }
+  .scene { --lean: 92px; }
+  .ending { gap: 0.6rem; padding-block: 0.9rem 0.6rem; }
+  .ending .portrait { width: 4.2rem; }
+  .ending [data-slot='card-title'] > span:last-child { font-size: 1.7rem; }
+  .plan { padding-top: 28dvh; }
 }
